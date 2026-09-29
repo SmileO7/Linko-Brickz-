@@ -1,34 +1,62 @@
-# Gradle files
-.gradle/
+# === Flutter / Dart ===
+# Build-Outputs
 build/
+**/build/
+**/flutter_*.png
 
-# Local configuration file (sdk path, etc)
-local.properties
+# IDE / Editor
+**/.idea/
+**/*.iml
+**/.DS_Store
 
-# Log/OS Files
+# Pub
+**/.packages
+**/pubspec.lock
+
+# Environment & secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# === Node.js / Backend ===
+# Dependencies
+backend/node_modules/
+backend/package-lock.json
+
+# Build outputs (falls TS kompiliert wird)
+backend/dist/
+backend/.next/
+backend/out/
+
+# Logs
+backend/logs/
+backend/*.log
+backend/npm-debug.log*
+backend/yarn-debug.log*
+backend/yarn-error.log*
+
+# Runtime data
+backend/pids/
+backend/*.pid
+backend/*.seed
+backend/*.pid.lock
+
+# Coverage
+backend/coverage/
+
+# Optional: lokale DB-Dateien, falls du lokal Postgres-Dumps speicherst
+backend/*.sql
+!**/migrations/*.sql
+
+# === Umgebungsvariablen & Secrets ===
+# Backend .env
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Allgemein
 *.log
-
-# Android Studio generated files and folders
-captures/
-.externalNativeBuild/
-.cxx/
-*.aab
-*.apk
-output-metadata.json
-
-# IntelliJ
-*.iml
-.idea/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
-
-# Keystore files
-*.jks
-*.keystore
-
-# Google Services (e.g. APIs or Firebase)
-google-services.json
-
-# Android Profiling
-*.hprof
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
