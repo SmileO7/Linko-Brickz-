@@ -20,29 +20,29 @@ build/
 
 # === Node.js / Backend ===
 # Dependencies
-backend/node_modules/
-backend/package-lock.json
+.idea/app/backend/node_modules/
+.idea/app/backend/package-lock.json
 
 # Build outputs (falls TS kompiliert wird)
-backend/dist/
-backend/.next/
-backend/out/
+.idea/app/backend/dist/
+.idea/app/backend/.next/
+.idea/app/backend/out/
 
 # Logs
-backend/logs/
+.idea/app/backend/logs/
 backend/*.log
-backend/npm-debug.log*
-backend/yarn-debug.log*
-backend/yarn-error.log*
+.idea/app/backend/npm-debug.log*
+.idea/app/backend/yarn-debug.log*
+.idea/app/backend/yarn-error.log*
 
 # Runtime data
-backend/pids/
+.idea/app/backend/pids/
 backend/*.pid
 backend/*.seed
 backend/*.pid.lock
 
 # Coverage
-backend/coverage/
+.idea/app/backend/coverage/
 
 # Optional: lokale DB-Dateien, falls du lokal Postgres-Dumps speicherst
 backend/*.sql
@@ -50,9 +50,9 @@ backend/*.sql
 
 # === Umgebungsvariablen & Secrets ===
 # Backend .env
-backend/.env
-backend/.env.*
-!backend/.env.example
+.idea/app/backend/.env
+.idea/app/backend/.env.*
+!.idea/app/backend/.env.example
 
 # Allgemein
 *.log
