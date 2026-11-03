@@ -60,7 +60,6 @@ backend/*.sql
 *.temp
 .DS_Store
 Thumbs.db
-build/
 .firebase/
 *-debug.log
 *.jks
@@ -68,3 +67,4 @@ build/
 .env
 
 .kotlin/
+local.properties
