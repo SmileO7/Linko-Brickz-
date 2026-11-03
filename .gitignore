@@ -60,3 +60,9 @@ backend/*.sql
 *.temp
 .DS_Store
 Thumbs.db
+build/
+.firebase/
+*-debug.log
+*.jks
+*.keystore
+.env
