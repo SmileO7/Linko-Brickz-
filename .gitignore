@@ -59,7 +59,7 @@ backend/*.sql
 *.tmp
 *.temp
 .DS_Store
-Thumbs.db
+Thumbs.dbBB
 .firebase/
 *-debug.log
 *.jks
