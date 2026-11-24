@@ -1,70 +1,32 @@
-# === Flutter / Dart ===
-# Build-Outputs
+# Gradle / Android
+.gradle/
 build/
 **/build/
-**/flutter_*.png
+.cxx/
+.externalNativeBuild/
+captures/
+local.properties
+.kotlin/
 
-# IDE / Editor
-**/.idea/
-**/*.iml
-**/.DS_Store
+# IDE
+.idea/
+*.iml
 
-# Pub
-**/.packages
-**/pubspec.lock
-
-# Environment & secrets
-**/.env
-**/.env.*
-!**/.env.example
-
-# === Node.js / Backend ===
-# Dependencies
-.idea/app/backend/node_modules/
-.idea/app/backend/package-lock.json
-
-# Build outputs (falls TS kompiliert wird)
-.idea/app/backend/dist/
-.idea/app/backend/.next/
-.idea/app/backend/out/
-
-# Logs
-.idea/app/backend/logs/
-backend/*.log
-.idea/app/backend/npm-debug.log*
-.idea/app/backend/yarn-debug.log*
-.idea/app/backend/yarn-error.log*
-
-# Runtime data
-.idea/app/backend/pids/
-backend/*.pid
-backend/*.seed
-backend/*.pid.lock
-
-# Coverage
-.idea/app/backend/coverage/
-
-# Optional: lokale DB-Dateien, falls du lokal Postgres-Dumps speicherst
-backend/*.sql
-!**/migrations/*.sql
-
-# === Umgebungsvariablen & Secrets ===
-# Backend .env
-.idea/app/backend/.env
-.idea/app/backend/.env.*
-!.idea/app/backend/.env.example
-
-# Allgemein
-*.log
-*.tmp
-*.temp
-.DS_Store
-Thumbs.dbBB
-.firebase/
-*-debug.log
+# Secrets
+.env
+.env.*
+!.env.example
 *.jks
 *.keystore
-.env
+app/google-services.json
 
-.kotlin/
-local.properties
+# Node (falls Backend im Repo liegt)
+backend/node_modules/
+backend/dist/
+
+# Sonstiges
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.firebase/
