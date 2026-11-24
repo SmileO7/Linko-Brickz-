@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun LoginScreen(vm: AuthViewModel) {
+fun LoginScreen(vm: AuthViewModel, onGoToRegister: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -81,8 +81,8 @@ fun LoginScreen(vm: AuthViewModel) {
             else Text("Anmelden")
         }
         TextButton(
-            onClick = { vm.register(email, password) },
-            enabled = !ui.loading && email.isNotBlank() && password.isNotBlank()
+            onClick = onGoToRegister,
+            enabled = !ui.loading
         ) { Text("Konto erstellen") }
     }
 }

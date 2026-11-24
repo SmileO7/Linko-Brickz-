@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.linkobrickz.app.data.UserRepository
 
 data class AuthUiState(
     val loading: Boolean = false,
@@ -25,7 +26,7 @@ data class AuthUiState(
 
 class AuthViewModel : ViewModel() {
     private val auth = FirebaseAuth.getInstance()
-
+    private val users = UserRepository()
     private val _user = MutableStateFlow(auth.currentUser)
     val user: StateFlow<FirebaseUser?> = _user.asStateFlow()
 
@@ -45,8 +46,18 @@ class AuthViewModel : ViewModel() {
     fun signIn(email: String, password: String) =
         authenticate { auth.signInWithEmailAndPassword(email.trim(), password) }
 
-    fun register(email: String, password: String) =
-        authenticate { auth.createUserWithEmailAndPassword(email.trim(), password) }
+    fun register(name: String, email: String, password: String) = viewModelScope.launch {
+        _ui.value = AuthUiState(loading = true)
+        try {
+            val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            users.createProfile(result.user!!.uid, name.trim(), email.trim())
+            _ui.value = AuthUiState()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _ui.value = AuthUiState(error = e.toMessage())
+        }
+    }
 
     fun signOut() = auth.signOut()
 
