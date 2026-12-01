@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun HomeScreen(
     email: String?,
+    onOpenProfile: () -> Unit,
+    onOpenSettings: () -> Unit,
     onSignOut: () -> Unit
 ) {
     Box(
@@ -33,16 +35,20 @@ fun HomeScreen(
     ) {
         ProfileCircle(
             email = email,
+            onOpenProfile = onOpenProfile,
+            onOpenSettings = onOpenSettings,
             onSignOut = onSignOut,
             modifier = Modifier.align(Alignment.TopEnd)
         )
     }
 }
 
-/** Runder Profil-Button oben rechts. Tippen öffnet ein Menü mit der E-Mail und „Abmelden“. */
+/** Runder Profil-Button oben rechts. Tippen öffnet ein Menü mit Profil, Einstellungen und „Abmelden“. */
 @Composable
 private fun ProfileCircle(
     email: String?,
+    onOpenProfile: () -> Unit,
+    onOpenSettings: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -67,6 +73,20 @@ private fun ProfileCircle(
                 text = { Text(email ?: "unbekannt") },
                 onClick = {},
                 enabled = false
+            )
+            DropdownMenuItem(
+                text = { Text("Profil") },
+                onClick = {
+                    menuOpen = false
+                    onOpenProfile()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Einstellungen") },
+                onClick = {
+                    menuOpen = false
+                    onOpenSettings()
+                }
             )
             DropdownMenuItem(
                 text = { Text("Abmelden") },
