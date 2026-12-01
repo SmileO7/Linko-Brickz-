@@ -17,7 +17,7 @@ fun LinkoBrickzApp(vm: AuthViewModel = viewModel()) {
     var showRegister by rememberSaveable { mutableStateOf(false) }
 
     when {
-        user != null -> HomeScreen(email = user?.email, onSignOut = vm::signOut)
+        user != null -> MainScaffold(email = user?.email, onSignOut = vm::signOut)
         showRegister -> RegisterScreen(vm, onBack = { showRegister = false })
         else -> LoginScreen(vm, onGoToRegister = { showRegister = true })
     }
