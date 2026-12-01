@@ -1,18 +1,23 @@
 package com.linkobrickz.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,10 +34,43 @@ enum class MainTab(val label: String, val icon: ImageVector) {
     Builds("Builds", Icons.Filled.Star)
 }
 
+/** Seiten, die über den Profil-Kreis erreichbar sind. Sie haben einen Zurück-Pfeil statt der Tab-Leiste. */
+enum class SubPage(val title: String) {
+    Profile("Profil"),
+    Settings("Einstellungen")
+}
+
 /** Hauptbereich nach dem Login: untere Tab-Leiste und der Inhalt des gewählten Tabs. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScaffold(email: String?, onSignOut: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
+    var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
+
+    BackHandler(enabled = subPage != null) { subPage = null }
+
+    subPage?.let { page ->
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(page.title) },
+                    navigationIcon = {
+                        IconButton(onClick = { subPage = null }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                        }
+                    }
+                )
+            }
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                when (page) {
+                    SubPage.Profile -> ProfileScreen(email)
+                    SubPage.Settings -> SettingsScreen()
+                }
+            }
+        }
+        return
+    }
 
     Scaffold(
         bottomBar = {
@@ -50,7 +88,12 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                MainTab.Home -> HomeScreen(email = email, onSignOut = onSignOut)
+                MainTab.Home -> HomeScreen(
+                    email = email,
+                    onOpenProfile = { subPage = SubPage.Profile },
+                    onOpenSettings = { subPage = SubPage.Settings },
+                    onSignOut = onSignOut
+                )
                 MainTab.Scan -> PlaceholderScreen("Scan")
                 MainTab.Bricks -> PlaceholderScreen("My Bricks")
                 MainTab.Builds -> PlaceholderScreen("Builds")
