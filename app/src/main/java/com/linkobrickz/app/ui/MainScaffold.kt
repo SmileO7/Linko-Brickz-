@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -25,7 +26,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.linkobrickz.app.ui.theme.BrickRed
+import com.linkobrickz.app.ui.theme.InkMuted
 
 enum class MainTab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Filled.Home),
@@ -80,7 +84,14 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
                         selected = tab == item,
                         onClick = { tab = item },
                         icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) }
+                        label = { Text(item.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = BrickRed,
+                            selectedTextColor = BrickRed,
+                            unselectedIconColor = InkMuted,
+                            unselectedTextColor = InkMuted,
+                            indicatorColor = Color.Transparent
+                        )
                     )
                 }
             }

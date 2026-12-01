@@ -2,12 +2,15 @@ package com.linkobrickz.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Markenfarben aus dem Figma-Layout (geschätzt, bei Bedarf gegen Figma abgleichen)
+val BrickRed = Color(0xFFE3000B)
+val BrickBlue = Color(0xFF0057B8)
+val InkDark = Color(0xFF1F2328)
+val InkMuted = Color(0xFF6B7280)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val ScreenBackground = Color(0xFFFFFFFF)
+val CardBorder = Color(0xFFE5E7EB)
+val ThumbBackground = Color(0xFFF1F2F4)
 
-val HomescreenPrimary = ( 0xFFEfff5f5)
+val SuccessGreen = Color(0xFF1E8E3E)
+val SuccessSurface = Color(0xFFE6F4EA)
