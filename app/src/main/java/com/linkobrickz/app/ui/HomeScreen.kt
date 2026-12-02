@@ -121,7 +121,7 @@ private fun Header(
 }
 
 @Composable
-private fun StatCard(
+internal fun StatCard(
     label: String,
     value: String,
     valueColor: Color,

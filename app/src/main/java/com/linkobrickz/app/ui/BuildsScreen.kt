@@ -47,7 +47,7 @@ import com.linkobrickz.app.ui.theme.WarningAmber
 import com.linkobrickz.app.ui.theme.WarningSurface
 
 // Platzhalterdaten, bis Bauprojekte und Abgleich angebunden sind.
-private data class BuildIdea(
+internal data class BuildIdea(
     val title: String,
     val difficulty: String,
     val minutes: Int,
@@ -59,7 +59,7 @@ private data class BuildIdea(
     val isComplete: Boolean get() = missing == 0
 }
 
-private val sampleBuilds = listOf(
+internal val sampleBuilds = listOf(
     BuildIdea("Micro Medieval Castle", "Beginner", 15, owned = 42, required = 45),
     BuildIdea("Futuristic Space Fighter", "Intermediate", 30, owned = 68, required = 68),
     BuildIdea("Classic Red Go-Kart", "Beginner", 10, owned = 28, required = 35)

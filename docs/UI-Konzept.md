@@ -133,3 +133,16 @@ Im Code: `Color.kt` und `Theme.kt` enthalten noch das Standard-Violett, und `Hom
 3. Home-Screen behalten (laut Kern nicht vorgesehen)?
 4. Fehlende Screens: Teil hinzufügen, Bauschritte, Login, Leer- und Fehlerzustände. Wer entwirft sie im Figma?
 5. Daten-Backend: Firebase (im Code) oder Node/PostgreSQL (im Dokument)? Das UI baut erstmal auf Fake-Daten.
+
+## 9. Profil und Einstellungen (Entwurf, 02.12.2026)
+
+Erreichbar über den Kreis oben rechts auf Home. Im Figma gibt es dafür keinen Screen.
+
+**Profil (nur Anzeige):** Avatar-Kreis mit Anfangsbuchstabe, Benutzername, „Mitglied seit“, zwei Kennzahlen (Meine Steine, Bauwerke) und die Liste „Meine Bauwerke“.
+Daten: Name und Datum aus Firestore (`users/{uid}`), Kennzahlen aus Inventar und Abgleich (bisher Platzhalter).
+
+**Annahmen, noch zu bestätigen:**
+- „Bauwerke“ = Bauprojekte, die mit dem Inventar vollständig baubar sind. Der Projektkern sieht keine „verbaut/fertig“-Markierung vor.
+- Avatar = Buchstabenkreis, kein Foto (würde Firebase Storage erfordern).
+
+**Einstellungen (geplant):** Benutzername ändern, Passwort zurücksetzen, Konto löschen (später), Abmelden.
