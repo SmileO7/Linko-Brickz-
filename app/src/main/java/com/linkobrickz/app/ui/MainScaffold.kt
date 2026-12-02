@@ -106,7 +106,7 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
                     onSignOut = onSignOut
                 )
                 MainTab.Scan -> PlaceholderScreen("Scan")
-                MainTab.Bricks -> PlaceholderScreen("My Bricks")
+                MainTab.Bricks -> InventoryScreen()
                 MainTab.Builds -> PlaceholderScreen("Builds")
             }
         }
