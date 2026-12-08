@@ -1,0 +1,242 @@
+package com.linkobrickz.app.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.view.LifecycleCameraController
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.linkobrickz.app.data.InventoryRepository
+import com.linkobrickz.app.recognition.FakePartRecognizer
+import com.linkobrickz.app.recognition.PartRecognizer
+import com.linkobrickz.app.recognition.RecognizedPart
+import com.linkobrickz.app.ui.theme.BrickRed
+import com.linkobrickz.app.ui.theme.InkDark
+import com.linkobrickz.app.ui.theme.InkMuted
+import kotlinx.coroutines.launch
+
+/** Zustand nach dem Auslösen: nichts, wird ausgewertet, Ergebnis oder Fehler. */
+private sealed interface ScanState {
+    data object Idle : ScanState
+    data object Working : ScanState
+    data class Found(val part: RecognizedPart) : ScanState
+    data class Failed(val message: String) : ScanState
+}
+
+@Composable
+fun ScanScreen() {
+    val context = LocalContext.current
+
+    var hasPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasPermission = granted }
+
+    if (!hasPermission) {
+        PermissionRequest { permissionLauncher.launch(Manifest.permission.CAMERA) }
+    } else {
+        CameraContent()
+    }
+}
+
+@Composable
+private fun PermissionRequest(onRequest: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Kamera-Zugriff nötig", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = InkDark)
+        Text(
+            "Mit der Kamera erkennt die App deine Bausteine. Bilder werden dabei nicht gespeichert.",
+            modifier = Modifier.padding(vertical = 12.dp),
+            fontSize = 14.sp,
+            color = InkMuted
+        )
+        Button(
+            onClick = onRequest,
+            colors = ButtonDefaults.buttonColors(containerColor = BrickRed, contentColor = Color.White)
+        ) { Text("Kamera erlauben") }
+    }
+}
+
+@Composable
+private fun CameraContent(recognizer: PartRecognizer = remember { FakePartRecognizer() }) {
+    val context = LocalContext.current
+    val activity = context as ComponentActivity
+    val scope = rememberCoroutineScope()
+
+    val controller = remember {
+        LifecycleCameraController(context).also { it.bindToLifecycle(activity) }
+    }
+    var state by remember { mutableStateOf<ScanState>(ScanState.Idle) }
+
+    fun capture() {
+        if (state is ScanState.Working) return
+        state = ScanState.Working
+        controller.takePicture(
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    // Das Foto bleibt im Arbeitsspeicher und wird nirgends gespeichert.
+                    val bitmap = try {
+                        image.toBitmap()
+                    } finally {
+                        image.close()
+                    }
+                    scope.launch {
+                        state = try {
+                            recognizer.recognize(bitmap)
+                                ?.let { ScanState.Found(it) }
+                                ?: ScanState.Failed("Es wurde kein Baustein erkannt. Versuch es noch einmal.")
+                        } catch (e: Exception) {
+                            ScanState.Failed("Die Erkennung ist fehlgeschlagen.")
+                        }
+                    }
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    state = ScanState.Failed("Das Foto konnte nicht aufgenommen werden.")
+                }
+            }
+        )
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx -> PreviewView(ctx).apply { this.controller = controller } }
+        )
+        Text(
+            "Halte einen einzelnen Baustein ins Bild",
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 24.dp),
+            color = Color.White,
+            fontSize = 14.sp
+        )
+        ShutterButton(
+            enabled = state !is ScanState.Working,
+            onClick = ::capture,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 32.dp)
+        )
+        if (state is ScanState.Working) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+        }
+    }
+
+    when (val current = state) {
+        is ScanState.Found -> FoundDialog(
+            part = current.part,
+            onAdd = { amount ->
+                InventoryRepository.add(current.part, amount)
+                Toast.makeText(context, "Zum Inventar hinzugefügt", Toast.LENGTH_SHORT).show()
+                state = ScanState.Idle
+            },
+            onDiscard = { state = ScanState.Idle }
+        )
+        is ScanState.Failed -> AlertDialog(
+            onDismissRequest = { state = ScanState.Idle },
+            title = { Text("Nicht erkannt") },
+            text = { Text(current.message) },
+            confirmButton = { TextButton(onClick = { state = ScanState.Idle }) { Text("OK") } }
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun ShutterButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(72.dp)
+            .border(BorderStroke(4.dp, Color.White), CircleShape)
+            .padding(6.dp)
+            .clip(CircleShape)
+            .background(if (enabled) Color.White else Color.Gray)
+            .clickable(enabled = enabled, onClick = onClick)
+    )
+}
+
+@Composable
+private fun FoundDialog(part: RecognizedPart, onAdd: (Int) -> Unit, onDiscard: () -> Unit) {
+    var amount by remember { mutableIntStateOf(1) }
+
+    AlertDialog(
+        onDismissRequest = onDiscard,
+        title = { Text("Baustein erkannt") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(brickDisplayColor(part.colorName))
+                    )
+                    Column {
+                        Text(part.name, fontWeight = FontWeight.Bold, color = InkDark)
+                        Text("${part.colorName} • Part ${part.partNumber}", fontSize = 13.sp, color = InkMuted)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("Menge")
+                    TextButton(onClick = { if (amount > 1) amount-- }) { Text("−") }
+                    Text(amount.toString(), fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { amount++ }) { Text("+") }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onAdd(amount) }) { Text("Zum Inventar hinzufügen") } },
+        dismissButton = { TextButton(onClick = onDiscard) { Text("Verwerfen") } }
+    )
+}

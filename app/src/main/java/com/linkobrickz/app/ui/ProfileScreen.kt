@@ -29,7 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.auth.FirebaseAuth
+import com.linkobrickz.app.data.InventoryRepository
 import com.linkobrickz.app.data.UserProfile
 import com.linkobrickz.app.data.UserRepository
 import com.linkobrickz.app.ui.theme.BrickBlue
@@ -53,6 +55,8 @@ fun ProfileScreen(email: String?) {
     val memberSince = profile?.createdAt?.toDate()?.let {
         SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY).format(it)
     }
+
+    val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
 
     // Platzhalter, bis Inventar und Abgleich angebunden sind.
     val buildable = sampleBuilds.filter { it.isComplete }
@@ -89,7 +93,7 @@ fun ProfileScreen(email: String?) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
                 label = "MEINE STEINE",
-                value = "%,d".format(SAMPLE_TOTAL_BRICKS),
+                value = "%,d".format(inventory.sumOf { it.quantity }),
                 valueColor = BrickRed,
                 note = "im Inventar",
                 noteColor = InkMuted,

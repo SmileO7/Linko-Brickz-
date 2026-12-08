@@ -40,6 +40,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.linkobrickz.app.data.BrickCategory
+import com.linkobrickz.app.data.InventoryItem
+import com.linkobrickz.app.data.InventoryRepository
 import com.linkobrickz.app.ui.theme.BrickBlue
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.CardBorder
@@ -49,43 +53,18 @@ import com.linkobrickz.app.ui.theme.SuccessGreen
 import com.linkobrickz.app.ui.theme.SuccessSurface
 import com.linkobrickz.app.ui.theme.ThumbBackground
 
-// Platzhalter-Gesamtzahl, wird auch im Profil angezeigt.
-internal const val SAMPLE_TOTAL_BRICKS = 1482
-
-private enum class BrickCategory(val label: String) {
-    Bricks("Bricks"), Plates("Plates"), Slopes("Slopes"), Technic("Technic"), Special("Special")
-}
-
-// Platzhalterdaten, bis das Inventar angebunden ist.
-private data class InventoryItem(
-    val name: String,
-    val colorName: String,
-    val partNumber: String,
-    val quantity: Int,
-    val category: BrickCategory,
-    val dotColor: Color
-)
-
-private val sampleInventory = listOf(
-    InventoryItem("Brick 2x4", "Red", "3001", 240, BrickCategory.Bricks, Color(0xFFD01012)),
-    InventoryItem("Slope 45 2x2", "Green", "3039", 89, BrickCategory.Slopes, Color(0xFF237841)),
-    InventoryItem("Plate 1x2", "Blue", "3023", 412, BrickCategory.Plates, Color(0xFF0057B8)),
-    InventoryItem("Technic Pin", "Grey", "32556", 310, BrickCategory.Technic, Color(0xFF6D6E71)),
-    InventoryItem("Brick 1x1", "Yellow", "3005", 156, BrickCategory.Bricks, Color(0xFFF5C518)),
-    InventoryItem("Minifig Torso", "Custom", "973", 35, BrickCategory.Special, Color(0xFFF5C518))
-)
-
 @Composable
 fun InventoryScreen() {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<BrickCategory?>(null) } // null = All
+    val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
 
-    val visible = sampleInventory.filter { item ->
+    val visible = inventory.filter { item ->
         (selected == null || item.category == selected) &&
-                (query.isBlank() ||
-                        item.name.contains(query, ignoreCase = true) ||
-                        item.colorName.contains(query, ignoreCase = true) ||
-                        item.partNumber.contains(query, ignoreCase = true))
+            (query.isBlank() ||
+                item.name.contains(query, ignoreCase = true) ||
+                item.colorName.contains(query, ignoreCase = true) ||
+                item.partNumber.contains(query, ignoreCase = true))
     }
 
     LazyVerticalGrid(
@@ -97,7 +76,7 @@ fun InventoryScreen() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { Header(totalParts = SAMPLE_TOTAL_BRICKS) }
+        item(span = { GridItemSpan(maxLineSpan) }) { Header(totalParts = inventory.sumOf { it.quantity }) }
         item(span = { GridItemSpan(maxLineSpan) }) { SearchField(query) { query = it } }
         item(span = { GridItemSpan(maxLineSpan) }) { CompletionCard(progress = 0.74f) }
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -236,7 +215,7 @@ private fun BrickCard(item: InventoryItem) {
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            repeat(2) { Box(Modifier.size(6.dp).clip(CircleShape).background(item.dotColor)) }
+            repeat(2) { Box(Modifier.size(6.dp).clip(CircleShape).background(brickDisplayColor(item.colorName))) }
         }
         Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = InkDark)
         Text("${item.colorName} • Part ${item.partNumber}", fontSize = 11.sp, color = InkMuted)
