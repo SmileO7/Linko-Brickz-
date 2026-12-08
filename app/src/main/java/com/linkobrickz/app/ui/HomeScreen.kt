@@ -44,6 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.linkobrickz.app.data.InventoryRepository
 import com.linkobrickz.app.ui.theme.BrickBlue
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.CardBorder
@@ -69,6 +71,8 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onSignOut: () -> Unit
 ) {
+    val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -80,7 +84,7 @@ fun HomeScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
                 label = "TOTAL BRICKS",
-                value = "1,482",
+                value = "%,d".format(inventory.sumOf { it.quantity }),
                 valueColor = BrickRed,
                 note = "+ 124 today",
                 noteColor = SuccessGreen,
