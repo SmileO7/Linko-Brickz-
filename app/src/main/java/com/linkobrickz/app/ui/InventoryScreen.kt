@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,6 +48,9 @@ import com.linkobrickz.app.ui.theme.InkMuted
 import com.linkobrickz.app.ui.theme.SuccessGreen
 import com.linkobrickz.app.ui.theme.SuccessSurface
 import com.linkobrickz.app.ui.theme.ThumbBackground
+
+// Platzhalter-Gesamtzahl, wird auch im Profil angezeigt.
+internal const val SAMPLE_TOTAL_BRICKS = 1482
 
 private enum class BrickCategory(val label: String) {
     Bricks("Bricks"), Plates("Plates"), Slopes("Slopes"), Technic("Technic"), Special("Special")
@@ -94,7 +97,7 @@ fun InventoryScreen() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { Header(totalParts = 1482) }
+        item(span = { GridItemSpan(maxLineSpan) }) { Header(totalParts = SAMPLE_TOTAL_BRICKS) }
         item(span = { GridItemSpan(maxLineSpan) }) { SearchField(query) { query = it } }
         item(span = { GridItemSpan(maxLineSpan) }) { CompletionCard(progress = 0.74f) }
         item(span = { GridItemSpan(maxLineSpan) }) {

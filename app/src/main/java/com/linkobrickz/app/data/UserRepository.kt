@@ -18,4 +18,7 @@ class UserRepository(
         val profile = UserProfile(uid, name, email, Timestamp.now())
         db.collection("users").document(uid).set(profile).await()
     }
+
+    suspend fun getProfile(uid: String): UserProfile? =
+        db.collection("users").document(uid).get().await().toObject(UserProfile::class.java)
 }

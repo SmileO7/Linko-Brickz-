@@ -14,3 +14,6 @@ val ThumbBackground = Color(0xFFF1F2F4)
 
 val SuccessGreen = Color(0xFF1E8E3E)
 val SuccessSurface = Color(0xFFE6F4EA)
+
+val WarningAmber = Color(0xFFB26A00)
+val WarningSurface = Color(0xFFFFF4D6)
