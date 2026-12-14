@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +45,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 @Composable
-fun ProfileScreen(email: String?) {
+fun ProfileScreen(email: String?, onSignOut: () -> Unit) {
     // Profil aus Firestore laden. Solange es lädt oder fehlt, zeigen wir die E-Mail als Fallback.
     val profile by produceState<UserProfile?>(initialValue = null) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
@@ -146,6 +147,10 @@ fun ProfileScreen(email: String?) {
                     }
                 }
             }
+        }
+
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+            Text("Abmelden", color = BrickRed)
         }
     }
 }

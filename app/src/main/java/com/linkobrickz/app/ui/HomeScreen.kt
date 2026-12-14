@@ -25,17 +25,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,8 +63,6 @@ private val recentScans = listOf(
 fun HomeScreen(
     email: String?,
     onOpenProfile: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onSignOut: () -> Unit,
     onOpenScanner: () -> Unit
 ) {
     val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
@@ -81,7 +74,7 @@ fun HomeScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Header(email, onOpenProfile, onOpenSettings, onSignOut)
+        Header(email, onOpenProfile)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
                 label = "TOTAL BRICKS",
@@ -109,9 +102,7 @@ fun HomeScreen(
 @Composable
 private fun Header(
     email: String?,
-    onOpenProfile: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onSignOut: () -> Unit
+    onOpenProfile: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -121,7 +112,7 @@ private fun Header(
             Text("Welcome back,", fontSize = 13.sp, color = InkMuted)
             Text("Master Builder", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkDark)
         }
-        ProfileCircle(email, onOpenProfile, onOpenSettings, onSignOut)
+        ProfileCircle(email, onOpenProfile)
     }
 }
 
@@ -268,58 +259,24 @@ private fun TipCard() {
     }
 }
 
-/** Runder Profil-Button oben rechts. Tippen öffnet ein Menü mit Profil, Einstellungen und „Abmelden“. */
+/** Runder Profil-Button oben rechts. Tippen öffnet die Profil-Seite. */
 @Composable
 private fun ProfileCircle(
     email: String?,
     onOpenProfile: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-
-    Box(modifier) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-                .clickable { menuOpen = true },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = email?.firstOrNull()?.uppercase() ?: "?",
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-        }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(email ?: "unbekannt") },
-                onClick = {},
-                enabled = false
-            )
-            DropdownMenuItem(
-                text = { Text("Profil") },
-                onClick = {
-                    menuOpen = false
-                    onOpenProfile()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text("Einstellungen") },
-                onClick = {
-                    menuOpen = false
-                    onOpenSettings()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text("Abmelden") },
-                onClick = {
-                    menuOpen = false
-                    onSignOut()
-                }
-            )
-        }
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(onClickLabel = "Profil öffnen", onClick = onOpenProfile),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = email?.firstOrNull()?.uppercase() ?: "?",
+            color = MaterialTheme.colorScheme.onPrimary
+        )
     }
 }

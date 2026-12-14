@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,7 +52,10 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
     var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
 
-    BackHandler(enabled = subPage != null) { subPage = null }
+    // Die Einstellungen liegen hinter dem Profil, Zurück führt also dorthin.
+    val goBack = { subPage = if (subPage == SubPage.Settings) SubPage.Profile else null }
+
+    BackHandler(enabled = subPage != null) { goBack() }
 
     subPage?.let { page ->
         Scaffold(
@@ -59,8 +63,15 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
                 TopAppBar(
                     title = { Text(page.title) },
                     navigationIcon = {
-                        IconButton(onClick = { subPage = null }) {
+                        IconButton(onClick = { goBack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                        }
+                    },
+                    actions = {
+                        if (page == SubPage.Profile) {
+                            IconButton(onClick = { subPage = SubPage.Settings }) {
+                                Icon(Icons.Filled.Settings, contentDescription = "Einstellungen")
+                            }
                         }
                     }
                 )
@@ -68,7 +79,10 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when (page) {
-                    SubPage.Profile -> ProfileScreen(email)
+                    SubPage.Profile -> ProfileScreen(
+                        email = email,
+                        onSignOut = onSignOut
+                    )
                     SubPage.Settings -> SettingsScreen()
                 }
             }
@@ -102,8 +116,6 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
                 MainTab.Home -> HomeScreen(
                     email = email,
                     onOpenProfile = { subPage = SubPage.Profile },
-                    onOpenSettings = { subPage = SubPage.Settings },
-                    onSignOut = onSignOut,
                     onOpenScanner = { tab = MainTab.Scan }
                 )
                 MainTab.Scan -> ScanScreen()
