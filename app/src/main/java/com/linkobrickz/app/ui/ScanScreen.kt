@@ -2,6 +2,8 @@ package com.linkobrickz.app.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,13 +22,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,18 +48,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.linkobrickz.app.data.InventoryItem
-import com.linkobrickz.app.recognition.FakePartRecognizer
+import com.linkobrickz.app.recognition.BrickognizeRecognizer
+import com.linkobrickz.app.recognition.Candidate
 import com.linkobrickz.app.recognition.PartRecognizer
-import com.linkobrickz.app.recognition.RecognizedPart
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.InkDark
 import com.linkobrickz.app.ui.theme.InkMuted
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -60,7 +69,7 @@ import kotlinx.coroutines.launch
 private sealed interface ScanState {
     data object Idle : ScanState
     data object Working : ScanState
-    data class Found(val part: RecognizedPart) : ScanState
+    data class Found(val candidates: List<Candidate>) : ScanState
     data class Failed(val message: String) : ScanState
 }
 
@@ -96,7 +105,7 @@ private fun PermissionRequest(onRequest: () -> Unit) {
     ) {
         Text("Kamera-Zugriff nötig", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = InkDark)
         Text(
-            "Mit der Kamera erkennt die App deine Bausteine. Bilder werden dabei nicht gespeichert.",
+            "Zur Erkennung wird das Foto an den Dienst Brickognize gesendet. Die App speichert es nicht.",
             modifier = Modifier.padding(vertical = 12.dp),
             fontSize = 14.sp,
             color = InkMuted
@@ -111,7 +120,7 @@ private fun PermissionRequest(onRequest: () -> Unit) {
 @Composable
 private fun CameraContent(
     onAdd: suspend (InventoryItem, Int) -> Unit,
-    recognizer: PartRecognizer = remember { FakePartRecognizer() }
+    recognizer: PartRecognizer = remember { BrickognizeRecognizer() }
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -131,17 +140,22 @@ private fun CameraContent(
                 override fun onCaptureSuccess(image: ImageProxy) {
                     // Das Foto bleibt im Arbeitsspeicher und wird nirgends gespeichert.
                     val bitmap = try {
-                        image.toBitmap()
+                        image.toBitmap().rotated(image.imageInfo.rotationDegrees)
                     } finally {
                         image.close()
                     }
                     scope.launch {
                         state = try {
-                            recognizer.recognize(bitmap)
-                                ?.let { ScanState.Found(it) }
-                                ?: ScanState.Failed("Es wurde kein Baustein erkannt. Versuch es noch einmal.")
+                            val candidates = recognizer.recognize(bitmap)
+                            if (candidates.isEmpty()) {
+                                ScanState.Failed("Es wurde kein Baustein erkannt. Versuch es noch einmal.")
+                            } else {
+                                ScanState.Found(candidates)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
-                            ScanState.Failed("Die Erkennung ist fehlgeschlagen.")
+                            ScanState.Failed("Erkennung nicht erreichbar. Prüfe deine Internetverbindung.")
                         }
                     }
                 }
@@ -180,9 +194,9 @@ private fun CameraContent(
 
     when (val current = state) {
         is ScanState.Found -> FoundDialog(
-            part = current.part,
-            onAdd = { amount ->
-                onAdd(current.part, amount)
+            candidates = current.candidates,
+            onAdd = { part, amount ->
+                onAdd(part, amount)
                 Toast.makeText(context, "Zum Inventar hinzugefügt", Toast.LENGTH_SHORT).show()
                 state = ScanState.Idle
             },
@@ -212,7 +226,12 @@ private fun ShutterButton(enabled: Boolean, onClick: () -> Unit, modifier: Modif
 }
 
 @Composable
-private fun FoundDialog(part: RecognizedPart, onAdd: suspend (Int) -> Unit, onDiscard: () -> Unit) {
+private fun FoundDialog(
+    candidates: List<Candidate>,
+    onAdd: suspend (InventoryItem, Int) -> Unit,
+    onDiscard: () -> Unit
+) {
+    var selected by remember { mutableIntStateOf(0) } // der beste Vorschlag
     var amount by remember { mutableIntStateOf(1) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -224,7 +243,7 @@ private fun FoundDialog(part: RecognizedPart, onAdd: suspend (Int) -> Unit, onDi
         failed = false
         scope.launch {
             try {
-                onAdd(amount)
+                onAdd(candidates[selected].part, amount)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -238,18 +257,40 @@ private fun FoundDialog(part: RecognizedPart, onAdd: suspend (Int) -> Unit, onDi
         onDismissRequest = { if (!saving) onDiscard() },
         title = { Text("Baustein erkannt") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()), // lange Namen, kleine Handys
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                candidates.forEachIndexed { index, candidate ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = index == selected,
+                                enabled = !saving,
+                                role = Role.RadioButton,
+                                onClick = { selected = index }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        RadioButton(selected = index == selected, onClick = null)
+                        Column(Modifier.weight(1f)) {
+                            Text(candidate.part.name, fontWeight = FontWeight.Bold, color = InkDark)
+                            Text("Part ${candidate.part.partNumber}", fontSize = 13.sp, color = InkMuted)
+                        }
+                        Text("${(candidate.score * 100).roundToInt()} %", fontSize = 13.sp, color = InkMuted)
+                    }
+                }
+                val colorName = candidates.first().part.colorName // gilt für alle Vorschläge
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
                         Modifier
                             .size(14.dp)
                             .clip(CircleShape)
-                            .background(brickDisplayColor(part.colorName))
+                            .background(brickDisplayColor(colorName))
                     )
-                    Column {
-                        Text(part.name, fontWeight = FontWeight.Bold, color = InkDark)
-                        Text("${part.colorName} • Part ${part.partNumber}", fontSize = 13.sp, color = InkMuted)
-                    }
+                    Text("Farbe: $colorName", fontSize = 13.sp, color = InkMuted)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text("Menge")
@@ -270,3 +311,8 @@ private fun FoundDialog(part: RecognizedPart, onAdd: suspend (Int) -> Unit, onDi
         dismissButton = { TextButton(onClick = onDiscard, enabled = !saving) { Text("Verwerfen") } }
     )
 }
+
+/** Dreht das Foto so, wie es der Nutzer in der Vorschau gesehen hat. */
+private fun Bitmap.rotated(degrees: Int): Bitmap =
+    if (degrees == 0) this
+    else Bitmap.createBitmap(this, 0, 0, width, height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
