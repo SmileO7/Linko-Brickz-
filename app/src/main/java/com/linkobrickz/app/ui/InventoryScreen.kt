@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -56,7 +54,6 @@ import com.linkobrickz.app.ui.theme.InkDark
 import com.linkobrickz.app.ui.theme.InkMuted
 import com.linkobrickz.app.ui.theme.SuccessGreen
 import com.linkobrickz.app.ui.theme.SuccessSurface
-import com.linkobrickz.app.ui.theme.ThumbBackground
 
 @Composable
 fun InventoryScreen(state: InventoryState, onDelete: (InventoryItem) -> Unit) {
@@ -84,7 +81,6 @@ fun InventoryScreen(state: InventoryState, onDelete: (InventoryItem) -> Unit) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { Header(totalParts = state.totalText()) }
         item(span = { GridItemSpan(maxLineSpan) }) { SearchField(query) { query = it } }
-        item(span = { GridItemSpan(maxLineSpan) }) { CompletionCard(progress = 0.74f) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             CategoryChips(selected) { selected = it }
         }
@@ -174,42 +170,6 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
             focusedBorderColor = BrickRed
         )
     )
-}
-
-@Composable
-private fun CompletionCard(progress: Float) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(BorderStroke(1.dp, CardBorder), RoundedCornerShape(14.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Storage Unit Completion",
-                modifier = Modifier.weight(1f),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = InkDark
-            )
-            Text("${(progress * 100).toInt()}% Filled", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrickRed)
-        }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(50)),
-            color = BrickRed,
-            trackColor = ThumbBackground
-        )
-        Text(
-            "You are estimated to have classified 3/4 of your offline loose pile!",
-            fontSize = 11.sp,
-            color = InkMuted
-        )
-    }
 }
 
 @Composable
