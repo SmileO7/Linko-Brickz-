@@ -69,7 +69,8 @@ fun HomeScreen(
     email: String?,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onOpenScanner: () -> Unit
 ) {
     val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
 
@@ -99,7 +100,7 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f)
             )
         }
-        ScanCard()
+        ScanCard(onOpenScanner)
         RecentScansSection()
         TipCard()
     }
@@ -146,7 +147,7 @@ internal fun StatCard(
 }
 
 @Composable
-private fun ScanCard() {
+private fun ScanCard(onOpenScanner: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -163,12 +164,12 @@ private fun ScanCard() {
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // TODO: Scanner anbinden (noch offen, ob er in der ersten Version enthalten ist).
             Button(
-                onClick = {},
+                onClick = onOpenScanner,
                 colors = ButtonDefaults.buttonColors(containerColor = BrickRed, contentColor = Color.White),
                 shape = RoundedCornerShape(10.dp)
             ) { Text("Open Scanner", fontWeight = FontWeight.SemiBold) }
+            // TODO: Foto-Upload anbinden.
             OutlinedButton(
                 onClick = {},
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),

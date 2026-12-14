@@ -103,7 +103,8 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
                     email = email,
                     onOpenProfile = { subPage = SubPage.Profile },
                     onOpenSettings = { subPage = SubPage.Settings },
-                    onSignOut = onSignOut
+                    onSignOut = onSignOut,
+                    onOpenScanner = { tab = MainTab.Scan }
                 )
                 MainTab.Scan -> ScanScreen()
                 MainTab.Bricks -> InventoryScreen()
