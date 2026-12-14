@@ -128,7 +128,7 @@ fun MainScaffold(uid: String, email: String?, onSignOut: () -> Unit) {
                     onOpenScanner = { tab = MainTab.Scan }
                 )
                 MainTab.Scan -> ScanScreen(onAdd = { part, amount -> repository.add(uid, part, amount) })
-                MainTab.Bricks -> InventoryScreen(inventory)
+                MainTab.Bricks -> InventoryScreen(inventory, onDelete = { repository.remove(uid, it) })
                 MainTab.Builds -> BuildsScreen()
             }
         }

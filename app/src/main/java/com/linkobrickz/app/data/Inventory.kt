@@ -53,4 +53,12 @@ class InventoryRepository(
             Unit
         }.await()
     }
+
+    /**
+     * Löscht eine Variante samt aller Stück. Bewusst ohne `await`: Ohne Netz verschwindet sie
+     * sofort lokal und wird später an den Server nachgereicht.
+     */
+    fun remove(uid: String, part: InventoryItem) {
+        inventory(uid).document(part.key).delete()
+    }
 }

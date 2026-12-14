@@ -22,15 +22,20 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,7 +59,8 @@ import com.linkobrickz.app.ui.theme.SuccessSurface
 import com.linkobrickz.app.ui.theme.ThumbBackground
 
 @Composable
-fun InventoryScreen(state: InventoryState) {
+fun InventoryScreen(state: InventoryState, onDelete: (InventoryItem) -> Unit) {
+    var toDelete by remember { mutableStateOf<InventoryItem?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<BrickCategory?>(null) } // null = All
     val inventory = (state as? InventoryState.Ready)?.items.orEmpty()
@@ -102,8 +108,30 @@ fun InventoryScreen(state: InventoryState) {
                 )
             }
         } else {
-            items(visible) { BrickCard(it) }
+            items(visible) { item -> BrickCard(item, onDeleteClick = { toDelete = item }) }
         }
+    }
+
+    toDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text("${item.name} (${item.colorName}) löschen?") },
+            text = {
+                Text(
+                    if (item.quantity == 1) "1 Stück wird aus deinem Inventar entfernt."
+                    else "Alle ${item.quantity} Stück werden aus deinem Inventar entfernt."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(item)
+                    toDelete = null
+                }) { Text("Löschen", color = BrickRed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { toDelete = null }) { Text("Abbrechen", color = InkDark) }
+            }
+        )
     }
 }
 
@@ -214,7 +242,7 @@ private fun Chip(label: String, isSelected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BrickCard(item: InventoryItem) {
+private fun BrickCard(item: InventoryItem, onDeleteClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -222,8 +250,21 @@ private fun BrickCard(item: InventoryItem) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            repeat(2) { Box(Modifier.size(6.dp).clip(CircleShape).background(brickDisplayColor(item.colorName))) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                repeat(2) { Box(Modifier.size(6.dp).clip(CircleShape).background(brickDisplayColor(item.colorName))) }
+            }
+            IconButton(onClick = onDeleteClick, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "${item.name} löschen",
+                    modifier = Modifier.size(18.dp),
+                    tint = InkMuted
+                )
+            }
         }
         Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = InkDark)
         Text("${item.colorName} • Part ${item.partNumber}", fontSize = 11.sp, color = InkMuted)
