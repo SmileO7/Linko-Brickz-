@@ -1,20 +1,12 @@
 package com.linkobrickz.app.ui.auth
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,12 +14,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.linkobrickz.app.ui.theme.BrickBlue
+import com.linkobrickz.app.ui.theme.DeepRed
 
 @Composable
 fun LoginScreen(vm: AuthViewModel, onGoToRegister: () -> Unit) {
@@ -35,54 +29,39 @@ fun LoginScreen(vm: AuthViewModel, onGoToRegister: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .systemBarsPadding()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("LinkoBrickz", style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(32.dp))
-
-        OutlinedTextField(
+    BrickAuthLayout(title = "LinkoBrickz", headerHeight = 300.dp, titleTop = 184.dp, titleSize = 46.sp) {
+        BrickField(
             value = email,
             onValueChange = { email = it; vm.clearError() },
-            label = { Text("E-Mail") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            modifier = Modifier.fillMaxWidth()
+            label = "E-Mail",
+            isError = ui.error != null,
+            keyboardType = KeyboardType.Email
         )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
+        Spacer(Modifier.height(14.dp))
+        BrickField(
             value = password,
             onValueChange = { password = it; vm.clearError() },
-            label = { Text("Passwort") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth()
+            label = "Passwort",
+            isError = ui.error != null,
+            keyboardType = KeyboardType.Password,
+            visualTransformation = PasswordVisualTransformation()
         )
 
-        ui.error?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 14.dp)) {
+            ui.error?.let { Text(it, color = DeepRed, fontSize = 14.sp) }
         }
 
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = { vm.signIn(email, password) },
+        BrickButton(
+            text = "Anmelden",
             enabled = !ui.loading && email.isNotBlank() && password.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (ui.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            else Text("Anmelden")
-        }
+            loading = ui.loading,
+            onClick = { vm.signIn(email, password) }
+        )
+        Spacer(Modifier.height(14.dp))
         TextButton(
             onClick = onGoToRegister,
-            enabled = !ui.loading
+            enabled = !ui.loading,
+            colors = ButtonDefaults.textButtonColors(contentColor = BrickBlue)
         ) { Text("Konto erstellen") }
     }
 }

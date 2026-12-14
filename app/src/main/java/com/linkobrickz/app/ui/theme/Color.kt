@@ -17,3 +17,16 @@ val SuccessSurface = Color(0xFFE6F4EA)
 
 val WarningAmber = Color(0xFFB26A00)
 val WarningSurface = Color(0xFFFFF4D6)
+
+// Anmeldebildschirm „Stein auf Stein“
+val StudRed = Color(0xFFEA121C)
+val StudShadowRed = Color(0xFFC4000A)
+val DeepRed = Color(0xFFA80008)
+val BrickYellow = Color(0xFFF5C518)
+val BrickYellowEdge = Color(0xFFC79C00)
+val BrickBlueEdge = Color(0xFF003F86)
+val BrickWhiteEdge = Color(0xFFC9CCD2)
+val DisabledBrick = Color(0xFFD5D8DE)
+val DisabledBrickEdge = Color(0xFFB4B9C2)
+val DisabledBrickText = Color(0xFF5F6571)
+val ErrorSurface = Color(0xFFFDE8E8)

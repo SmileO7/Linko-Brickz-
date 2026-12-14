@@ -1,19 +1,17 @@
 package com.linkobrickz.app.ui.auth
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.linkobrickz.app.ui.theme.BrickBlue
+import com.linkobrickz.app.ui.theme.DeepRed
 
 @Composable
 fun RegisterScreen(vm: AuthViewModel, onBack: () -> Unit) {
@@ -27,74 +25,57 @@ fun RegisterScreen(vm: AuthViewModel, onBack: () -> Unit) {
     val valid = name.isNotBlank() && email.isNotBlank() &&
             password.length >= 6 && password == confirm
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .systemBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("Konto erstellen", style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(32.dp))
-
-        OutlinedTextField(
+    BrickAuthLayout(title = "Konto erstellen", headerHeight = 220.dp, titleTop = 136.dp, titleSize = 36.sp) {
+        BrickField(
             value = name,
             onValueChange = { name = it; vm.clearError() },
-            label = { Text("Name") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            label = "Name",
+            isError = ui.error != null
         )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
+        Spacer(Modifier.height(14.dp))
+        BrickField(
             value = email,
             onValueChange = { email = it; vm.clearError() },
-            label = { Text("E-Mail") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            modifier = Modifier.fillMaxWidth()
+            label = "E-Mail",
+            isError = ui.error != null,
+            keyboardType = KeyboardType.Email
         )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
+        Spacer(Modifier.height(14.dp))
+        BrickField(
             value = password,
             onValueChange = { password = it; vm.clearError() },
-            label = { Text("Passwort (min. 6 Zeichen)") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth()
+            label = "Passwort (min. 6 Zeichen)",
+            isError = ui.error != null,
+            keyboardType = KeyboardType.Password,
+            visualTransformation = PasswordVisualTransformation()
         )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
+        Spacer(Modifier.height(14.dp))
+        BrickField(
             value = confirm,
             onValueChange = { confirm = it; vm.clearError() },
-            label = { Text("Passwort wiederholen") },
-            singleLine = true,
-            isError = mismatch,
-            supportingText = { if (mismatch) Text("Passwörter stimmen nicht überein") },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth()
+            label = "Passwort wiederholen",
+            isError = mismatch || ui.error != null,
+            keyboardType = KeyboardType.Password,
+            visualTransformation = PasswordVisualTransformation()
         )
 
-        ui.error?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 14.dp)) {
+            val message = if (mismatch) "Passwörter stimmen nicht überein" else ui.error
+            message?.let { Text(it, color = DeepRed, fontSize = 14.sp) }
         }
 
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = { vm.register(name, email, password) },
+        BrickButton(
+            text = "Registrieren",
             enabled = !ui.loading && valid,
-            modifier = Modifier.fillMaxWidth()
+            loading = ui.loading,
+            onClick = { vm.register(name, email, password) }
+        )
+        Spacer(Modifier.height(14.dp))
+        TextButton(
+            onClick = onBack,
+            enabled = !ui.loading,
+            colors = ButtonDefaults.textButtonColors(contentColor = BrickBlue)
         ) {
-            if (ui.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            else Text("Registrieren")
-        }
-        TextButton(onClick = onBack, enabled = !ui.loading) {
             Text("Schon ein Konto? Anmelden")
         }
     }
