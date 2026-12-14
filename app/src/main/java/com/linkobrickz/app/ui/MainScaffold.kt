@@ -137,7 +137,7 @@ fun MainScaffold(uid: String, email: String?, onSignOut: () -> Unit) {
                     onAdd = { part, amount -> repository.add(uid, part, amount) }
                 )
                 MainTab.Bricks -> InventoryScreen(inventory, onDelete = { repository.remove(uid, it) })
-                MainTab.Builds -> BuildsScreen()
+                MainTab.Builds -> BuildsScreen(inventory)
             }
         }
     }

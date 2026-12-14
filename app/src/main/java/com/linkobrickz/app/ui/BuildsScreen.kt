@@ -1,5 +1,6 @@
 package com.linkobrickz.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +40,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linkobrickz.app.data.InventoryState
+import com.linkobrickz.app.data.Piece
+import com.linkobrickz.app.data.Shape
+import com.linkobrickz.app.data.buildPlan
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.CardBorder
 import com.linkobrickz.app.ui.theme.InkDark
@@ -67,12 +75,27 @@ internal val sampleBuilds = listOf(
 
 private enum class BuildTab(val label: String) {
     Matching("Matching Collections (18)"),
-    Official("Official Sets (4)")
+    Official("Official Sets (4)"),
+    Own("Aus deinen Steinen")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BuildsScreen() {
+fun BuildsScreen(inventory: InventoryState) {
     var tab by rememberSaveable { mutableStateOf(BuildTab.Matching) }
+    var open by rememberSaveable { mutableStateOf<Shape?>(null) }
+    val items = (inventory as? InventoryState.Ready)?.items.orEmpty()
+    val plans = remember(items) { Shape.entries.associateWith { buildPlan(it, items) } }
+
+    BackHandler(enabled = open != null) { open = null }
+
+    open?.let { shape ->
+        val plan = plans[shape]
+        if (plan != null) {
+            BuildPlanView(shape.label, plan, onBack = { open = null })
+            return
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -90,7 +113,11 @@ fun BuildsScreen() {
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Bricht um, wenn die Reiter nicht in eine Zeile passen.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 BuildTab.entries.forEach { entry ->
                     TabChip(entry.label, tab == entry) { tab = entry }
                 }
@@ -98,6 +125,9 @@ fun BuildsScreen() {
         }
         when (tab) {
             BuildTab.Matching -> items(sampleBuilds) { BuildCard(it) }
+            BuildTab.Own -> items(Shape.entries) { shape ->
+                ShapeCard(shape, plans[shape], onClick = { open = shape })
+            }
             BuildTab.Official -> item {
                 Text(
                     "Noch keine offiziellen Sets vorhanden.",
@@ -109,6 +139,28 @@ fun BuildsScreen() {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ShapeCard(shape: Shape, plan: List<List<Piece>>?, onClick: () -> Unit) {
+    val card = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(card)
+            .border(BorderStroke(1.dp, CardBorder), card)
+            .clickable(enabled = plan != null, onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(shape.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = InkDark)
+        Text(
+            if (plan == null) "Dafür brauchst du mehr Steine."
+            else "${plan.size} Schichten • ${plan.sumOf { it.size }} Teile",
+            fontSize = 13.sp,
+            color = InkMuted
+        )
     }
 }
 
