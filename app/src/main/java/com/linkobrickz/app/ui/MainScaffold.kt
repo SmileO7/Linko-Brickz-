@@ -59,6 +59,9 @@ fun MainScaffold(uid: String, email: String?, onSignOut: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
     var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
 
+    // „Upload Photo“ auf der Startseite: Scan-Tab öffnen und dort gleich die Fotoauswahl zeigen.
+    var pickPhoto by remember { mutableStateOf(false) }
+
     // Die Einstellungen liegen hinter dem Profil, Zurück führt also dorthin.
     val goBack = { subPage = if (subPage == SubPage.Settings) SubPage.Profile else null }
 
@@ -104,7 +107,7 @@ fun MainScaffold(uid: String, email: String?, onSignOut: () -> Unit) {
                 MainTab.entries.forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
-                        onClick = { tab = item },
+                        onClick = { pickPhoto = false; tab = item },
                         icon = { Icon(item.icon, contentDescription = item.label) },
                         label = { Text(item.label) },
                         colors = NavigationBarItemDefaults.colors(
@@ -125,9 +128,14 @@ fun MainScaffold(uid: String, email: String?, onSignOut: () -> Unit) {
                     email = email,
                     inventory = inventory,
                     onOpenProfile = { subPage = SubPage.Profile },
-                    onOpenScanner = { tab = MainTab.Scan }
+                    onOpenScanner = { tab = MainTab.Scan },
+                    onUploadPhoto = { pickPhoto = true; tab = MainTab.Scan }
                 )
-                MainTab.Scan -> ScanScreen(onAdd = { part, amount -> repository.add(uid, part, amount) })
+                MainTab.Scan -> ScanScreen(
+                    pickPhoto = pickPhoto,
+                    onPickerOpened = { pickPhoto = false },
+                    onAdd = { part, amount -> repository.add(uid, part, amount) }
+                )
                 MainTab.Bricks -> InventoryScreen(inventory, onDelete = { repository.remove(uid, it) })
                 MainTab.Builds -> BuildsScreen()
             }

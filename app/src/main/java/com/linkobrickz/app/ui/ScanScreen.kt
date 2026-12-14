@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -38,6 +39,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +96,11 @@ private suspend fun PartRecognizer.recognizeAll(photo: Bitmap): ScanState {
 }
 
 @Composable
-fun ScanScreen(onAdd: suspend (InventoryItem, Int) -> Unit) {
+fun ScanScreen(
+    pickPhoto: Boolean,
+    onPickerOpened: () -> Unit,
+    onAdd: suspend (InventoryItem, Int) -> Unit
+) {
     val context = LocalContext.current
 
     var hasPermission by remember {
@@ -110,7 +116,7 @@ fun ScanScreen(onAdd: suspend (InventoryItem, Int) -> Unit) {
     if (!hasPermission) {
         PermissionRequest { permissionLauncher.launch(Manifest.permission.CAMERA) }
     } else {
-        CameraContent(onAdd)
+        CameraContent(pickPhoto, onPickerOpened, onAdd)
     }
 }
 
@@ -139,6 +145,8 @@ private fun PermissionRequest(onRequest: () -> Unit) {
 
 @Composable
 private fun CameraContent(
+    pickPhoto: Boolean,
+    onPickerOpened: () -> Unit,
     onAdd: suspend (InventoryItem, Int) -> Unit,
     recognizer: PartRecognizer = remember { BrickognizeRecognizer() }
 ) {
@@ -150,6 +158,42 @@ private fun CameraContent(
         LifecycleCameraController(context).also { it.bindToLifecycle(activity) }
     }
     var state by remember { mutableStateOf<ScanState>(ScanState.Idle) }
+
+    /** Gemeinsamer Weg für Kamera- und Galeriefoto. */
+    fun evaluate(load: suspend () -> Bitmap?) {
+        state = ScanState.Working
+        scope.launch {
+            state = try {
+                val photo = load()
+                if (photo == null) ScanState.Failed("Das Foto konnte nicht geöffnet werden.")
+                else recognizer.recognizeAll(photo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ScanState.Failed("Erkennung nicht erreichbar. Prüfe deine Internetverbindung.")
+            }
+        }
+    }
+
+    // Die Fotoauswahl von Android braucht keine Berechtigung, die App sieht nur das gewählte Foto.
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            evaluate { withContext(Dispatchers.IO) { loadPhoto(context.contentResolver, uri) } }
+        }
+    }
+
+    fun choosePhoto() {
+        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    LaunchedEffect(pickPhoto) {
+        if (pickPhoto) {
+            onPickerOpened()
+            choosePhoto()
+        }
+    }
 
     fun capture() {
         if (state is ScanState.Working) return
@@ -164,15 +208,7 @@ private fun CameraContent(
                     } finally {
                         image.close()
                     }
-                    scope.launch {
-                        state = try {
-                            recognizer.recognizeAll(bitmap)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            ScanState.Failed("Erkennung nicht erreichbar. Prüfe deine Internetverbindung.")
-                        }
-                    }
+                    evaluate { bitmap }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -198,6 +234,14 @@ private fun CameraContent(
             textAlign = TextAlign.Center,
             fontSize = 14.sp
         )
+        Button(
+            onClick = ::choosePhoto,
+            enabled = state !is ScanState.Working,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, bottom = 48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Scrim, contentColor = Color.White)
+        ) { Text("Foto wählen") }
         ShutterButton(
             enabled = state !is ScanState.Working,
             onClick = ::capture,
@@ -343,6 +387,6 @@ private fun FoundDialog(
 }
 
 /** Dreht das Foto so, wie es der Nutzer in der Vorschau gesehen hat. */
-private fun Bitmap.rotated(degrees: Int): Bitmap =
+internal fun Bitmap.rotated(degrees: Int): Bitmap =
     if (degrees == 0) this
     else Bitmap.createBitmap(this, 0, 0, width, height, Matrix().apply { postRotate(degrees.toFloat()) }, true)

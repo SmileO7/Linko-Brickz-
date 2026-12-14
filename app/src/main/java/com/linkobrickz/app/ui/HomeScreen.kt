@@ -63,7 +63,8 @@ fun HomeScreen(
     email: String?,
     inventory: InventoryState,
     onOpenProfile: () -> Unit,
-    onOpenScanner: () -> Unit
+    onOpenScanner: () -> Unit,
+    onUploadPhoto: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -91,7 +92,7 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f)
             )
         }
-        ScanCard(onOpenScanner)
+        ScanCard(onOpenScanner, onUploadPhoto)
         RecentScansSection()
         TipCard()
     }
@@ -136,7 +137,7 @@ internal fun StatCard(
 }
 
 @Composable
-private fun ScanCard(onOpenScanner: () -> Unit) {
+private fun ScanCard(onOpenScanner: () -> Unit, onUploadPhoto: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -158,9 +159,8 @@ private fun ScanCard(onOpenScanner: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = BrickRed, contentColor = Color.White),
                 shape = RoundedCornerShape(10.dp)
             ) { Text("Open Scanner", fontWeight = FontWeight.SemiBold) }
-            // TODO: Foto-Upload anbinden.
             OutlinedButton(
-                onClick = {},
+                onClick = onUploadPhoto,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                 border = BorderStroke(1.dp, Color(0xFF4B5563)),
                 shape = RoundedCornerShape(10.dp)
