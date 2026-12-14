@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -58,19 +60,37 @@ import com.linkobrickz.app.data.InventoryItem
 import com.linkobrickz.app.recognition.BrickognizeRecognizer
 import com.linkobrickz.app.recognition.Candidate
 import com.linkobrickz.app.recognition.PartRecognizer
+import com.linkobrickz.app.recognition.stoneCrops
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.InkDark
 import com.linkobrickz.app.ui.theme.InkMuted
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val Scrim = Color.Black.copy(alpha = 0.55f)
 
 /** Zustand nach dem Auslösen: nichts, wird ausgewertet, Ergebnis oder Fehler. */
 private sealed interface ScanState {
     data object Idle : ScanState
     data object Working : ScanState
     data class Found(val candidates: List<Candidate>) : ScanState
+    data class Many(val stones: List<Stone>, val missed: Int) : ScanState
     data class Failed(val message: String) : ScanState
+}
+
+/** Ein Stein: Vorschlaege zum ganzen Foto. Ab zwei Steinen: jeder Ausschnitt einzeln. */
+private suspend fun PartRecognizer.recognizeAll(photo: Bitmap): ScanState {
+    val nothing = ScanState.Failed("Es wurde kein Baustein erkannt. Versuch es noch einmal.")
+    val crops = withContext(Dispatchers.Default) { photo.stoneCrops() }
+    if (crops.size < 2) {
+        val candidates = recognize(photo)
+        return if (candidates.isEmpty()) nothing else ScanState.Found(candidates)
+    }
+    val stones = crops.map { Stone(it, recognize(it)) }.filter { it.candidates.isNotEmpty() }
+    return if (stones.isEmpty()) nothing else ScanState.Many(stones, crops.size - stones.size)
 }
 
 @Composable
@@ -146,12 +166,7 @@ private fun CameraContent(
                     }
                     scope.launch {
                         state = try {
-                            val candidates = recognizer.recognize(bitmap)
-                            if (candidates.isEmpty()) {
-                                ScanState.Failed("Es wurde kein Baustein erkannt. Versuch es noch einmal.")
-                            } else {
-                                ScanState.Found(candidates)
-                            }
+                            recognizer.recognizeAll(bitmap)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -173,11 +188,14 @@ private fun CameraContent(
             factory = { ctx -> PreviewView(ctx).apply { this.controller = controller } }
         )
         Text(
-            "Halte einen einzelnen Baustein ins Bild",
+            "Lege die Steine mit Abstand auf einen hellen, einfarbigen Untergrund",
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 24.dp),
+                .padding(top = 24.dp, start = 24.dp, end = 24.dp)
+                .background(Scrim, RoundedCornerShape(12.dp)) // auch auf hellem Untergrund lesbar
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             color = Color.White,
+            textAlign = TextAlign.Center,
             fontSize = 14.sp
         )
         ShutterButton(
@@ -186,6 +204,8 @@ private fun CameraContent(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 32.dp)
+                .background(Scrim, CircleShape)
+                .padding(4.dp)
         )
         if (state is ScanState.Working) {
             CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
@@ -197,6 +217,16 @@ private fun CameraContent(
             candidates = current.candidates,
             onAdd = { part, amount ->
                 onAdd(part, amount)
+                Toast.makeText(context, "Zum Inventar hinzugefügt", Toast.LENGTH_SHORT).show()
+                state = ScanState.Idle
+            },
+            onDiscard = { state = ScanState.Idle }
+        )
+        is ScanState.Many -> StoneListDialog(
+            stones = current.stones,
+            missed = current.missed,
+            onAdd = onAdd,
+            onDone = {
                 Toast.makeText(context, "Zum Inventar hinzugefügt", Toast.LENGTH_SHORT).show()
                 state = ScanState.Idle
             },
