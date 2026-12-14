@@ -30,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,8 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.linkobrickz.app.data.InventoryRepository
+import com.linkobrickz.app.data.InventoryState
+import com.linkobrickz.app.data.totalText
 import com.linkobrickz.app.ui.theme.BrickBlue
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.CardBorder
@@ -62,11 +61,10 @@ private val recentScans = listOf(
 @Composable
 fun HomeScreen(
     email: String?,
+    inventory: InventoryState,
     onOpenProfile: () -> Unit,
     onOpenScanner: () -> Unit
 ) {
-    val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -78,7 +76,7 @@ fun HomeScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
                 label = "TOTAL BRICKS",
-                value = "%,d".format(inventory.sumOf { it.quantity }),
+                value = inventory.totalText(),
                 valueColor = BrickRed,
                 note = "+ 124 today",
                 noteColor = SuccessGreen,

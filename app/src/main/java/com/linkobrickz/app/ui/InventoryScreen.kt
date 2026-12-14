@@ -40,10 +40,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.linkobrickz.app.data.BrickCategory
 import com.linkobrickz.app.data.InventoryItem
-import com.linkobrickz.app.data.InventoryRepository
+import com.linkobrickz.app.data.InventoryState
+import com.linkobrickz.app.data.totalText
 import com.linkobrickz.app.ui.theme.BrickBlue
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.CardBorder
@@ -54,10 +54,10 @@ import com.linkobrickz.app.ui.theme.SuccessSurface
 import com.linkobrickz.app.ui.theme.ThumbBackground
 
 @Composable
-fun InventoryScreen() {
+fun InventoryScreen(state: InventoryState) {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<BrickCategory?>(null) } // null = All
-    val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
+    val inventory = (state as? InventoryState.Ready)?.items.orEmpty()
 
     val visible = inventory.filter { item ->
         (selected == null || item.category == selected) &&
@@ -76,16 +76,24 @@ fun InventoryScreen() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { Header(totalParts = inventory.sumOf { it.quantity }) }
+        item(span = { GridItemSpan(maxLineSpan) }) { Header(totalParts = state.totalText()) }
         item(span = { GridItemSpan(maxLineSpan) }) { SearchField(query) { query = it } }
         item(span = { GridItemSpan(maxLineSpan) }) { CompletionCard(progress = 0.74f) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             CategoryChips(selected) { selected = it }
         }
-        if (visible.isEmpty()) {
+        val message = when {
+            state is InventoryState.Loading ->
+                "Inventar wird geladen. Ohne Internet ist es gerade nicht erreichbar."
+            state is InventoryState.Error -> "Inventar konnte nicht geladen werden."
+            inventory.isEmpty() -> "Noch keine Teile im Inventar."
+            visible.isEmpty() -> "Keine Teile gefunden."
+            else -> null
+        }
+        if (message != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "Keine Teile gefunden.",
+                    message,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 32.dp),
@@ -100,14 +108,14 @@ fun InventoryScreen() {
 }
 
 @Composable
-private fun Header(totalParts: Int) {
+private fun Header(totalParts: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
             Text("My Brick Library", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkDark)
-            Text("%,d Parts Classified".format(totalParts), fontSize = 13.sp, color = InkMuted)
+            Text("$totalParts Parts Classified", fontSize = 13.sp, color = InkMuted)
         }
         Row(
             modifier = Modifier

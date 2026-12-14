@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.linkobrickz.app.data.InventoryRepository
+import com.linkobrickz.app.data.InventoryState
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.InkMuted
 
@@ -48,7 +52,10 @@ enum class SubPage(val title: String) {
 /** Hauptbereich nach dem Login: untere Tab-Leiste und der Inhalt des gewählten Tabs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScaffold(email: String?, onSignOut: () -> Unit) {
+fun MainScaffold(uid: String, email: String?, onSignOut: () -> Unit) {
+    val repository = remember { InventoryRepository() }
+    val inventory by remember(uid) { repository.observe(uid) }
+        .collectAsStateWithLifecycle(InventoryState.Loading)
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
     var subPage by rememberSaveable { mutableStateOf<SubPage?>(null) }
 
@@ -81,6 +88,7 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
                 when (page) {
                     SubPage.Profile -> ProfileScreen(
                         email = email,
+                        inventory = inventory,
                         onSignOut = onSignOut
                     )
                     SubPage.Settings -> SettingsScreen()
@@ -115,11 +123,12 @@ fun MainScaffold(email: String?, onSignOut: () -> Unit) {
             when (tab) {
                 MainTab.Home -> HomeScreen(
                     email = email,
+                    inventory = inventory,
                     onOpenProfile = { subPage = SubPage.Profile },
                     onOpenScanner = { tab = MainTab.Scan }
                 )
-                MainTab.Scan -> ScanScreen()
-                MainTab.Bricks -> InventoryScreen()
+                MainTab.Scan -> ScanScreen(onAdd = { part, amount -> repository.add(uid, part, amount) })
+                MainTab.Bricks -> InventoryScreen(inventory)
                 MainTab.Builds -> BuildsScreen()
             }
         }

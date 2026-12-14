@@ -30,11 +30,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.auth.FirebaseAuth
-import com.linkobrickz.app.data.InventoryRepository
+import com.linkobrickz.app.data.InventoryState
 import com.linkobrickz.app.data.UserProfile
 import com.linkobrickz.app.data.UserRepository
+import com.linkobrickz.app.data.totalText
 import com.linkobrickz.app.ui.theme.BrickBlue
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.CardBorder
@@ -45,7 +45,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 @Composable
-fun ProfileScreen(email: String?, onSignOut: () -> Unit) {
+fun ProfileScreen(email: String?, inventory: InventoryState, onSignOut: () -> Unit) {
     // Profil aus Firestore laden. Solange es lädt oder fehlt, zeigen wir die E-Mail als Fallback.
     val profile by produceState<UserProfile?>(initialValue = null) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
@@ -56,8 +56,6 @@ fun ProfileScreen(email: String?, onSignOut: () -> Unit) {
     val memberSince = profile?.createdAt?.toDate()?.let {
         SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY).format(it)
     }
-
-    val inventory by InventoryRepository.items.collectAsStateWithLifecycle()
 
     // Platzhalter, bis Inventar und Abgleich angebunden sind.
     val buildable = sampleBuilds.filter { it.isComplete }
@@ -94,7 +92,7 @@ fun ProfileScreen(email: String?, onSignOut: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
                 label = "MEINE STEINE",
-                value = "%,d".format(inventory.sumOf { it.quantity }),
+                value = inventory.totalText(),
                 valueColor = BrickRed,
                 note = "im Inventar",
                 noteColor = InkMuted,

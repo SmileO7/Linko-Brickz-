@@ -46,13 +46,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import com.linkobrickz.app.data.InventoryRepository
+import com.linkobrickz.app.data.InventoryItem
 import com.linkobrickz.app.recognition.FakePartRecognizer
 import com.linkobrickz.app.recognition.PartRecognizer
 import com.linkobrickz.app.recognition.RecognizedPart
 import com.linkobrickz.app.ui.theme.BrickRed
 import com.linkobrickz.app.ui.theme.InkDark
 import com.linkobrickz.app.ui.theme.InkMuted
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Zustand nach dem Auslösen: nichts, wird ausgewertet, Ergebnis oder Fehler. */
@@ -64,7 +65,7 @@ private sealed interface ScanState {
 }
 
 @Composable
-fun ScanScreen() {
+fun ScanScreen(onAdd: suspend (InventoryItem, Int) -> Unit) {
     val context = LocalContext.current
 
     var hasPermission by remember {
@@ -80,7 +81,7 @@ fun ScanScreen() {
     if (!hasPermission) {
         PermissionRequest { permissionLauncher.launch(Manifest.permission.CAMERA) }
     } else {
-        CameraContent()
+        CameraContent(onAdd)
     }
 }
 
@@ -108,7 +109,10 @@ private fun PermissionRequest(onRequest: () -> Unit) {
 }
 
 @Composable
-private fun CameraContent(recognizer: PartRecognizer = remember { FakePartRecognizer() }) {
+private fun CameraContent(
+    onAdd: suspend (InventoryItem, Int) -> Unit,
+    recognizer: PartRecognizer = remember { FakePartRecognizer() }
+) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
     val scope = rememberCoroutineScope()
@@ -178,7 +182,7 @@ private fun CameraContent(recognizer: PartRecognizer = remember { FakePartRecogn
         is ScanState.Found -> FoundDialog(
             part = current.part,
             onAdd = { amount ->
-                InventoryRepository.add(current.part, amount)
+                onAdd(current.part, amount)
                 Toast.makeText(context, "Zum Inventar hinzugefügt", Toast.LENGTH_SHORT).show()
                 state = ScanState.Idle
             },
@@ -208,11 +212,30 @@ private fun ShutterButton(enabled: Boolean, onClick: () -> Unit, modifier: Modif
 }
 
 @Composable
-private fun FoundDialog(part: RecognizedPart, onAdd: (Int) -> Unit, onDiscard: () -> Unit) {
+private fun FoundDialog(part: RecognizedPart, onAdd: suspend (Int) -> Unit, onDiscard: () -> Unit) {
     var amount by remember { mutableIntStateOf(1) }
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    fun save() {
+        if (saving) return
+        saving = true
+        failed = false
+        scope.launch {
+            try {
+                onAdd(amount)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed = true
+            }
+            saving = false
+        }
+    }
 
     AlertDialog(
-        onDismissRequest = onDiscard,
+        onDismissRequest = { if (!saving) onDiscard() },
         title = { Text("Baustein erkannt") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -234,9 +257,16 @@ private fun FoundDialog(part: RecognizedPart, onAdd: (Int) -> Unit, onDiscard: (
                     Text(amount.toString(), fontWeight = FontWeight.Bold)
                     TextButton(onClick = { amount++ }) { Text("+") }
                 }
+                if (failed) {
+                    Text("Speichern fehlgeschlagen. Prüfe deine Internetverbindung.", color = BrickRed, fontSize = 14.sp)
+                }
             }
         },
-        confirmButton = { TextButton(onClick = { onAdd(amount) }) { Text("Zum Inventar hinzufügen") } },
-        dismissButton = { TextButton(onClick = onDiscard) { Text("Verwerfen") } }
+        confirmButton = {
+            TextButton(onClick = ::save, enabled = !saving) {
+                Text(if (saving) "Speichert …" else "Zum Inventar hinzufügen")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDiscard, enabled = !saving) { Text("Verwerfen") } }
     )
 }

@@ -9,6 +9,10 @@ service cloud.firestore {
       && request.resource.data.uid == uid;
     }
 
+    match /users/{uid}/inventory/{item} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
