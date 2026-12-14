@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -83,14 +84,18 @@ private sealed interface ScanState {
     data class Failed(val message: String) : ScanState
 }
 
+private val nothing = ScanState.Failed("Es wurde kein Baustein erkannt. Versuch es noch einmal.")
+
+/** Ein Ausschnitt oder ganzes Foto mit genau einem Stein. */
+private suspend fun PartRecognizer.recognizeOne(photo: Bitmap): ScanState {
+    val candidates = recognize(photo)
+    return if (candidates.isEmpty()) nothing else ScanState.Found(candidates)
+}
+
 /** Ein Stein: Vorschlaege zum ganzen Foto. Ab zwei Steinen: jeder Ausschnitt einzeln. */
 private suspend fun PartRecognizer.recognizeAll(photo: Bitmap): ScanState {
-    val nothing = ScanState.Failed("Es wurde kein Baustein erkannt. Versuch es noch einmal.")
     val crops = withContext(Dispatchers.Default) { photo.stoneCrops() }
-    if (crops.size < 2) {
-        val candidates = recognize(photo)
-        return if (candidates.isEmpty()) nothing else ScanState.Found(candidates)
-    }
+    if (crops.size < 2) return recognizeOne(photo)
     val stones = crops.map { Stone(it, recognize(it)) }.filter { it.candidates.isNotEmpty() }
     return if (stones.isEmpty()) nothing else ScanState.Many(stones, crops.size - stones.size)
 }
@@ -159,19 +164,32 @@ private fun CameraContent(
     }
     var state by remember { mutableStateOf<ScanState>(ScanState.Idle) }
 
-    /** Gemeinsamer Weg für Kamera- und Galeriefoto. */
-    fun evaluate(load: suspend () -> Bitmap?) {
+    // Das letzte Foto, auf dem man übersehene Steine einrahmen kann.
+    var framing by remember { mutableStateOf<Bitmap?>(null) }
+
+    BackHandler(enabled = framing != null && state !is ScanState.Working) { framing = null }
+
+    fun recognizing(recognition: suspend () -> ScanState) {
         state = ScanState.Working
         scope.launch {
             state = try {
-                val photo = load()
-                if (photo == null) ScanState.Failed("Das Foto konnte nicht geöffnet werden.")
-                else recognizer.recognizeAll(photo)
+                recognition()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ScanState.Failed("Erkennung nicht erreichbar. Prüfe deine Internetverbindung.")
             }
+        }
+    }
+
+    /** Gemeinsamer Weg für Kamera- und Galeriefoto. */
+    fun evaluate(load: suspend () -> Bitmap?) = recognizing {
+        val photo = load()
+        if (photo == null) {
+            ScanState.Failed("Das Foto konnte nicht geöffnet werden.")
+        } else {
+            framing = photo
+            recognizer.recognizeAll(photo)
         }
     }
 
@@ -219,38 +237,48 @@ private fun CameraContent(
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx -> PreviewView(ctx).apply { this.controller = controller } }
-        )
-        Text(
-            "Lege die Steine mit Abstand auf einen hellen, einfarbigen Untergrund",
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 24.dp, start = 24.dp, end = 24.dp)
-                .background(Scrim, RoundedCornerShape(12.dp)) // auch auf hellem Untergrund lesbar
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            fontSize = 14.sp
-        )
-        Button(
-            onClick = ::choosePhoto,
-            enabled = state !is ScanState.Working,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 16.dp, bottom = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Scrim, contentColor = Color.White)
-        ) { Text("Foto wählen") }
-        ShutterButton(
-            enabled = state !is ScanState.Working,
-            onClick = ::capture,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
-                .background(Scrim, CircleShape)
-                .padding(4.dp)
-        )
+        val photo = framing
+        if (photo == null) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx -> PreviewView(ctx).apply { this.controller = controller } }
+            )
+            Text(
+                "Lege die Steine mit Abstand auf einen hellen, einfarbigen Untergrund",
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 24.dp, start = 24.dp, end = 24.dp)
+                    .background(Scrim, RoundedCornerShape(12.dp)) // auch auf hellem Untergrund lesbar
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                fontSize = 14.sp
+            )
+            Button(
+                onClick = ::choosePhoto,
+                enabled = state !is ScanState.Working,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Scrim, contentColor = Color.White)
+            ) { Text("Foto wählen") }
+            ShutterButton(
+                enabled = state !is ScanState.Working,
+                onClick = ::capture,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 32.dp)
+                    .background(Scrim, CircleShape)
+                    .padding(4.dp)
+            )
+        } else {
+            FrameScreen(
+                photo = photo,
+                busy = state is ScanState.Working,
+                onRecognize = { crop -> recognizing { recognizer.recognizeOne(crop) } },
+                onDone = { framing = null }
+            )
+        }
         if (state is ScanState.Working) {
             CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
         }
